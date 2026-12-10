@@ -38,10 +38,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #flap{position:absolute;top:0;bottom:0;left:0;width:100%;display:none;pointer-events:none;transform-origin:0 0;will-change:transform;
   background:linear-gradient(to right,color-mix(in srgb,var(--page) 88%,#000) 0%,color-mix(in srgb,var(--page) 92%,#fff) 55%,color-mix(in srgb,var(--page) 80%,#fff) 90%,color-mix(in srgb,var(--page) 70%,#000) 100%)}
 .clip{position:absolute;left:22px;top:12px;overflow:hidden}
-.flow,.measure{font-family:var(--serif);font-size:var(--fs);line-height:var(--lhpx,var(--lh));text-align:justify;hyphens:none;overflow-wrap:break-word}
+.flow,.measure{font-family:var(--serif);font-size:var(--fs);line-height:var(--lhpx,var(--lh));text-align:left;hyphens:none;overflow-wrap:break-word}
 .measure{position:absolute;left:-9999px;top:0;visibility:hidden;overflow:hidden;column-gap:44px;column-fill:auto}.measure i{font-style:normal}
 .clip{contain:strict}
-.txt.cont{text-align-last:justify}.per.cont{text-align-last:auto}.per.cont .v:last-child{text-align-last:justify}
+
 .chh{break-inside:avoid;text-align:center;margin:.2em 0 .9em}
 .chh .bk{display:block;font-family:var(--sans);font-size:.56em;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .chh .cn{display:block;font-size:2.3em;line-height:1.1;font-weight:600;color:var(--acc)}
@@ -338,26 +338,41 @@ function geom(){const st=$('#stage');const W=st.clientWidth,H=st.clientHeight,ch
 // Dữ liệu câu: chuỗi = nội dung; '' = câu đã gộp vào câu trước (vd 14-16); null = câu không có trong bản Thánh Kinh Hội.
 const vtext=(b,c,v)=>B[b][2][c][v-1]||'';
 function vlabel(b,c,v){const vs=B[b][2][c];let e=v;while(vs[e]==='')e++;return e>v?v+'-'+e:''+v}
+// Gạch nối trong từ (Ê-díp-tô, công-bình) thành gạch nối không ngắt dòng: từ không bị bẻ đôi giữa hai dòng/hai trang
+const nb=w=>esc(w).replace(/-/g,'\u2011');
 function measure(b,c,g){
+  // Dàn trang theo DÒNG THẬT: dựng cả chương trong 1 cột rộng bằng trang, đo vị trí từng chữ,
+  // gom chữ thành dòng, rồi xếp dòng vào trang; dòng nào không vừa trọn vẹn thì sang trang sau.
+  // Nhờ vậy không dòng nào bị cắt ngang ở chân trang, kể cả khi có khoảng cách giữa các câu.
   const vs=B[b][2][c];
-  const m=document.createElement('div');m.className='measure';
-  Object.assign(m.style,{width:g.cw+'px',height:g.ch+'px',columnWidth:g.cw+'px'});
+  const m=document.createElement('div');m.className='flow';
+  Object.assign(m.style,{position:'absolute',left:'-9999px',top:'0',width:g.cw+'px',visibility:'hidden'});
   const words=vs.map(t=>(t||'').split(' ').filter(Boolean));
   m.innerHTML=head(b,c)+`<p class="txt${set.per?' per':''}">`+words.map((ws,i)=>ws.length?
-    `<span class="v"><sup>${vlabel(b,c,i+1)}</sup>`+ws.map(w=>`<i>${esc(w)}</i>`).join(' ')+' </span>':'').join('')+'</p>';
+    `<span class="v"><sup>${vlabel(b,c,i+1)}</sup>`+ws.map(w=>`<i>${nb(w)}</i>`).join(' ')+' </span>':'').join('')+'</p>'+
+    '<p class="txt" style="margin:0"><i>Ấy</i></p>';
   document.body.appendChild(m);
-  const left=m.getBoundingClientRect().left, step=g.cw+g.G;
-  const col=el=>{const r=el.getClientRects()[0];return r?Math.max(0,Math.floor((r.left-left+2)/step)):0};
-  const hp=col(m.firstChild), spans=m.querySelectorAll('.v'), wp=[];
-  let si=0;words.forEach(ws=>{if(!ws.length){wp.push([]);return}const is=spans[si++].getElementsByTagName('i');wp.push([...is].map(col))});
+  const T0=m.getBoundingClientRect().top, L=parseFloat(getComputedStyle(m).lineHeight)||g.ch/20;
+  const probeP=m.lastChild, off=probeP.firstChild.getBoundingClientRect().top-probeP.getBoundingClientRect().top; // chữ nằm thấp hơn đỉnh dòng bao nhiêu
+  const ys=[], wl=[]; // ys: đỉnh mỗi dòng; wl[i][j]: chữ j của câu i nằm ở dòng nào
+  const spans=m.querySelectorAll('.v');let si=0;
+  words.forEach(ws=>{if(!ws.length){wl.push([]);return}
+    const is=spans[si++].getElementsByTagName('i'),row=[];
+    for(const el of is){const r=el.getClientRects();const y=(r.length?r[r.length-1].top:0)-T0-off;
+      if(!ys.length||y>ys[ys.length-1]+L*0.5)ys.push(y);row.push(ys.length-1)}
+    wl.push(row)});
   m.remove();
+  // xếp dòng vào trang
+  const lp=[];let page=0,start=0; // start: tọa độ đỉnh trang hiện tại (trang đầu chương bắt đầu từ 0, có tên sách + số chương)
+  ys.forEach((y,k)=>{if(y+L-start>g.ch+0.5&&k>0&&lp[k-1]===page){page++;start=y}lp.push(page)});
+  const hp=0, wp=wl.map(row=>row.map(k=>lp[k]));
   const n=Math.max(1,hp+1,...wp.map(a=>a.length?a[a.length-1]+1:1));
   const parts=Array.from({length:n},()=>[]), vp=[0];
   words.forEach((ws,i)=>{const v=i+1,k=b+'.'+c+'.'+v,h=hl[k],cls='v'+(h&&h.c?' '+h.c:'');
     vp.push(wp[i].length?wp[i][0]:vp[vp.length-1]);
     let p0=-1,buf=[];
     const flush=(p,last)=>{if(p<0)return;const first=p===(wp[i][0]||0);
-      parts[p].push({html:`<span class="${cls}" data-k="${k}" data-v="${v}"${last?' data-e="1"':''}>${first?`<sup>${vlabel(b,c,v)}</sup>`:''}${esc(buf.join(' '))}${last&&h&&h.n?'<span class="nt">✎</span>':''} </span>`,cont:!last})};
+      parts[p].push({html:`<span class="${cls}" data-k="${k}" data-v="${v}"${last?' data-e="1"':''}>${first?`<sup>${vlabel(b,c,v)}</sup>`:''}${nb(buf.join(' '))}${last&&h&&h.n?'<span class="nt">✎</span>':''} </span>`,cont:!last})};
     ws.forEach((w,j)=>{const p=wp[i][j];if(p!==p0){flush(p0,false);buf=[];p0=p}buf.push(w)});
     flush(p0,true);});
   const html=parts.map((ps,p)=>{const cont=ps.length&&ps[ps.length-1].cont;

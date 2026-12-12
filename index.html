@@ -32,6 +32,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #bookWrap{position:absolute;inset:0;isolation:isolate;z-index:0}
 .pg{position:absolute;inset:0;background:var(--page);color:var(--ink);overflow:hidden;contain:strict}
 #pgU{z-index:1}#shU{z-index:2}#pgT{z-index:3}#shT{z-index:4}#flap{z-index:5}
+#curl{position:absolute;inset:0;z-index:6;display:none;pointer-events:none;overflow:hidden}
+#curl .cs{position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;will-change:transform}
+#curl .cp{position:absolute;left:0;top:0;transform-origin:0 0;contain:strict}
+#curl .cb{position:absolute;left:0;top:0;transform-origin:0 0;display:none;background:color-mix(in srgb,var(--page) 93%,#fff)}
+#curl .csh2{position:absolute;left:0;top:0;width:30px;transform-origin:0 0;background:linear-gradient(to right,rgba(0,0,0,0),rgba(0,0,0,.28));will-change:transform}
+#curl .cl{position:absolute;inset:0;background:#000;opacity:0}
+#curl .csh{position:absolute;left:0;top:0;width:46px;transform-origin:0 0;background:linear-gradient(to right,rgba(0,0,0,.42),rgba(0,0,0,0));will-change:transform,opacity}
 .shd{position:absolute;top:0;bottom:0;left:0;width:40px;pointer-events:none;display:none;will-change:transform,opacity}
 #shU{background:linear-gradient(to right,rgba(0,0,0,.45),rgba(0,0,0,0))}
 #shT{background:linear-gradient(to right,rgba(0,0,0,0),rgba(0,0,0,.35))}
@@ -182,6 +189,32 @@ textarea{width:100%;min-height:64px;border-radius:8px;border:1px solid var(--lin
 .aS{font-family:var(--serif);font-size:15px;font-weight:700}.aL{font-family:var(--serif);font-size:25px;font-weight:700}
 html.full #app{padding-top:0;padding-bottom:0}
 @media (prefers-reduced-motion:reduce){.sheet,#bar{transition:none}}
+
+/* ===== Giao diện kính mờ (phương án A, 12/2026): thanh nổi bo tròn, nền kính mờ, viên kính trượt theo nút ===== */
+:root{--glass:rgba(40,32,27,.62);--glassS:rgba(34,27,23,.82);--gLine:rgba(255,255,255,.13);--gHi:rgba(255,255,255,.16);--lens:rgba(255,255,255,.16);--lensHi:rgba(255,255,255,.35)}
+:root[data-t=black]{--glass:rgba(30,27,25,.58);--glassS:rgba(22,20,19,.84)}
+:root[data-t=light]{--glass:rgba(255,253,251,.74);--glassS:rgba(255,253,251,.88);--gLine:rgba(60,40,30,.10);--gHi:rgba(255,255,255,.85);--lens:rgba(255,255,255,.92);--lensHi:rgba(255,255,255,.95)}
+:root[data-t=sepia]{--glass:rgba(246,234,217,.64);--glassS:rgba(246,234,217,.9);--gLine:rgba(60,40,20,.12);--gHi:rgba(255,255,255,.6);--lens:rgba(255,250,240,.8);--lensHi:rgba(255,255,255,.75)}
+#bar .top,#bar .fsBar,#bar .pill,#bTts.round{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--gLine);box-shadow:inset 0 1px 0 var(--gHi),0 10px 30px rgba(0,0,0,.35)}
+.sheet,#ttsBar{background:var(--glassS);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid var(--gLine);box-shadow:inset 0 1px 0 var(--gHi),0 -8px 34px rgba(0,0,0,.4)}
+#bar .top{left:12px;right:12px;top:calc(10px + var(--sbh,0px));height:58px;border-radius:29px;padding:0 6px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));justify-items:center;gap:0}
+#bar .top .ib,.tocTabs .tab{position:relative;z-index:1}
+.lens{position:absolute;top:6px;bottom:6px;left:0;width:46px;border-radius:23px;background:var(--lens);box-shadow:inset 0 1px 0 var(--lensHi),inset 0 -1px 0 rgba(0,0,0,.15),0 4px 14px rgba(0,0,0,.22);
+  -webkit-backdrop-filter:brightness(1.2);backdrop-filter:brightness(1.2);opacity:0;pointer-events:none;
+  transition:transform .44s cubic-bezier(.3,1.35,.5,1),width .44s cubic-bezier(.3,1.35,.5,1),opacity .25s}
+.lens.now{transition:none}
+#bar .ib{transition:transform .18s}#bar .ib:active{transform:scale(.9)}
+#bar .bot{left:12px;right:12px;bottom:14px;background:none;box-shadow:none;padding:0;justify-content:center;gap:12px}
+#bar .pill{flex:none;max-width:calc(100% - 70px);height:58px;border-radius:29px;padding:0 6px;gap:0}
+#bar .pill b{padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bTts.round{flex:none;width:58px;height:58px;border-radius:29px}
+#bar .fsBar{left:16px;right:16px;bottom:86px;height:60px;border-radius:30px;padding:0 12px}
+.sheet{left:10px;right:10px;bottom:10px;border-radius:26px}
+.sheet:not(.on){box-shadow:none}
+.tocTabs{position:relative;margin:4px 16px 10px;padding:5px!important;gap:0!important;border-radius:30px;background:var(--ui2)}
+.tocTabs .lens{top:5px;bottom:5px;border-radius:25px}
+.tocTabs .tab,.tocTabs .tab.on{background:none;color:var(--mute);border-radius:25px;font-weight:500}
+.tocTabs .tab.on{color:var(--uiInk);font-weight:600}
 </style>
 </head>
 <body>
@@ -191,9 +224,8 @@ html.full #app{padding-top:0;padding-bottom:0}
     <div id="loading">Đang tải Kinh Thánh…</div>
     <div id="bar">
       <div class="top">
+        <span class="lens" aria-hidden="true"></span>
         <button class="ib" id="bClose" aria-label="Đóng menu"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <div style="flex:1"></div>
-        <button class="gest ib" id="bTts" aria-label="Đọc thành tiếng"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
         <button class="ib" id="bSearch" aria-label="Tìm kiếm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
         <button class="ib" id="bMarks" aria-label="Đã đánh dấu"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
         <button class="ib" id="bFull" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -212,6 +244,7 @@ html.full #app{padding-top:0;padding-bottom:0}
           <b id="bRef" role="button" tabindex="0">…</b>
           <button class="ib" id="bNextCh" aria-label="Chương sau"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
         </div>
+        <button class="gest ib round" id="bTts" aria-label="Đọc thành tiếng"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
       </div>
     </div>
     <div id="ttsBar">
@@ -231,7 +264,7 @@ html.full #app{padding-top:0;padding-bottom:0}
   <!-- Mục lục -->
   <section class="panel" id="pToc">
     <div class="ph"><button class="ib" data-close aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><h2>Mục lục</h2></div>
-    <div class="tabs tocTabs"><button class="tab on" data-tab="books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5"/></svg><span>Các sách</span></button><button class="tab" data-tab="marks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>Đánh dấu</span></button><button class="tab" data-tab="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử</span></button><button class="tab" data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span>Giới thiệu</span></button></div>
+    <div class="tabs tocTabs"><span class="lens" aria-hidden="true"></span><button class="tab on" data-tab="books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5"/></svg><span>Các sách</span></button><button class="tab" data-tab="marks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>Đánh dấu</span></button><button class="tab" data-tab="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử</span></button><button class="tab" data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span>Giới thiệu</span></button></div>
     <div class="pb" id="tocBody"></div>
     <div class="recent" id="tocRecent"></div>
   </section>
@@ -404,7 +437,7 @@ function build(b,c,anchor){   // anchor: {v} hoặc {page:'last'}
   else if(anchor&&anchor.v)idx=cur.start+(cur.vp[anchor.v]||0);
   pos.b=b;pos.c=c;showIdle();afterMove();
 }
-function showIdle(){render(pgT,idx);pgT.style.clipPath='none';pgU.style.display='none';flap.style.display=shU.style.display=shT.style.display='none';checkFit()}
+function showIdle(){if(CS&&!anim&&!drag)clearCurl();render(pgT,idx);pgT.style.display='';pgU.style.display='none';checkFit()}
 /* Tự động dàn lại: nếu trang đang hiện có chữ tràn quá chân trang (vd phông chữ tải xong sau khi đo,
    hay máy dàn chữ khác lúc đo) thì đo lại; nếu vẫn tràn thì chừa thêm khoảng dưới rồi dàn lại. */
 let padFix=0, fitTries=0, fitT=null, ALLCH='';
@@ -439,33 +472,87 @@ function afterMove(){
   $('#stPct').textContent=Math.round(chIdx(pos.b,pos.c)/chList.length*1000)/10+'%';
   hist=hist.filter(h=>!(h.b===pos.b&&h.c===pos.c));hist.unshift({b:pos.b,c:pos.c,v:pos.v,t:Date.now()});hist=hist.slice(0,50);store.set('hist',hist);
 }
-// vẽ nếp gấp tại f (0..W). T hiện [0,f]; mặt sau tờ giấy nằm ở [2f-W, f]; U lộ ra ở [f,W]
-function drawFold(f){
-  const W=G.W;f=Math.max(0,Math.min(W,f));const fw=W-f, p=fw/W; // p: 0 = chưa lật, 1 = lật xong
-  pgT.style.clipPath=`inset(0 ${fw}px 0 0)`;
-  flap.style.transform=`translate3d(${2*f-W}px,0,0) scaleX(${Math.max(fw,0.001)/W})`;
-  const k=Math.sin(Math.PI*Math.min(1,p*1.1));
-  shU.style.transform=`translate3d(${f}px,0,0)`;shU.style.opacity=k;
-  shT.style.transform=`translate3d(${2*f-W-40}px,0,0)`;shT.style.opacity=k*.9;
-}
-function prep(dir){ // dir 1: sang trang sau, -1: về trang trước
+/* ---------- Lật trang cong giấy 3D (12/2026) ----------
+   Mô hình: tờ giấy cuộn quanh một hình trụ bán kính R. Nếp gấp luôn vuông góc với hướng kéo (góc giấy → ngón tay),
+   nên vuốt chéo từ dưới phải lên trên trái thì mép giấy chéo theo. Tờ giấy được chia thành các DẢI song song với nếp gấp:
+   dải phẳng (phần chưa lật), K dải cong trên hình trụ, dải đuôi đã lật sang (mặt sau). Mỗi dải là một bản sao trang
+   được cắt bằng overflow:hidden và đặt bằng transform 3D => chỉ GPU làm việc, không vẽ lại chữ mỗi khung hình. */
+const curlBox=document.createElement('div');curlBox.id='curl';$('#bookWrap').appendChild(curlBox);
+const CK=12;            // số dải cong
+let CS=null;            // trạng thái lần lật đang chạy
+function prep(dir,y0){ // dir 1: sang trang sau, -1: về trang trước; y0: chỗ ngón tay bắt đầu (chọn góc giấy)
   if(dir>0&&idx>=pages.length-1||dir<0&&idx<=0)return false;
-  const ti=dir>0?idx:idx-1, ui=dir>0?idx+1:idx;
-  render(pgT,ti);render(pgU,ui);pgU.style.display='';flap.style.display=shU.style.display=shT.style.display='block';
-  drawFold(dir>0?G.W:0);return true;
+  const ti=dir>0?idx:idx-1, ui=dir>0?idx+1:idx, W=G.W, H=G.H, D=Math.ceil(Math.hypot(W,H))+4;
+  render(pgU,ui);pgU.style.display='';
+  render(pgT,ti);const html=pgT.innerHTML;pgT.style.display='none';
+  const yy=y0==null?H*.8:y0, mode=yy<H*.3?'top':yy>H*.7?'bot':'mid';
+  const C={x:W,y:mode==='top'?0:mode==='bot'?H:yy};
+  let h='';
+  const strip=(front)=>`<div class="cs"><div class="pg cp"${front?'':' style="display:none"'}>${front?html:''}</div><div class="cb"></div><div class="cl"></div></div>`;
+  h+=strip(true)+'<div class="csh2"></div>';for(let i=0;i<CK;i++)h+=strip(true);h+=strip(false);
+  curlBox.innerHTML=h+'<div class="csh"></div>';curlBox.style.display='block';
+  const els=[...curlBox.querySelectorAll('.cs')].map(e=>({o:e,p:e.querySelector('.cp'),b:e.querySelector('.cb'),l:e.querySelector('.cl')}));
+  CS={dir,C,mode,W,H,D,els,sh:curlBox.querySelector('.csh'),sh2:curlBox.querySelector('.csh2'),R0:Math.max(26,Math.min(70,W*.12))};
+  els.forEach(e=>{e.o.style.height=2*D+'px';e.p.style.width=e.b.style.width=W+'px';e.p.style.height=e.b.style.height=H+'px'});
+  CS.sh.style.height=CS.sh2.style.height=2*D+'px';
+  curlTo(dir>0?C:{x:-1.3*W,y:C.y});return true;
+}
+const BACK_P=()=>({x:-1.3*CS.W,y:CS.C.y});   // vị trí "đã lật xong" của ngón tay ảo
+function curlTo(P){
+  if(!CS)return;const {C,W,H,D,els}=CS;CS.P=P;
+  let ux=C.x-P.x, uy=CS.mode==='mid'?0:C.y-P.y; const dist=Math.hypot(ux,uy);
+  if(dist<.5){ux=1;uy=0}else{ux/=dist;uy/=dist}
+  if(ux<.25){ux=.25;uy=Math.sign(uy||1)*Math.sqrt(1-ux*ux)}            // không cho gấp ngược về phía gáy sách
+  const R=CS.R0*Math.min(1,dist/(W*.35)), PI=Math.PI, half=PI*R;
+  const f=((P.x*ux+P.y*uy)+(C.x*ux+C.y*uy)-half)/2;                    // vị trí nếp gấp dọc theo u
+  const Fx=f*ux, Fy=f*uy, phi=Math.atan2(uy,ux), deg=phi*180/PI;
+  // khoảng s lớn nhất của các góc trang (để biết dải đuôi dài bao nhiêu)
+  const smax=Math.max(0*ux+0*uy, W*ux, H*uy, W*ux+H*uy)-f;
+  const inner=s0=>`translate(${-s0}px,${D}px) rotate(${-deg}deg) translate(${-Fx}px,${-Fy}px)`;
+  const outer=(X0,Z0,th)=>`translate(${Fx}px,${Fy}px) rotate(${deg}deg) translate3d(${X0}px,${-D}px,${Z0}px) rotateY(${-th}rad)`;
+  // 1) phần phẳng chưa lật: s ∈ [-2D, 0]
+  const e0=els[0];e0.o.style.width=2*D+'px';e0.o.style.transform=outer(-2*D,0,0);e0.p.style.transform=inner(-2*D);e0.l.style.opacity=0;e0.o.style.display=f>-2*D?'':'none';
+  // 2) các dải cong trên hình trụ: s ∈ [0, πR]
+  const ds=half/CK;
+  for(let i=0;i<CK;i++){const e=els[1+i],s0=i*ds,th=s0/R||0;
+    if(R<1||s0>smax){e.o.style.display='none';continue}
+    e.o.style.display='';e.o.style.width=(ds+1.2)+'px';
+    e.o.style.transform=outer(R*Math.sin(th),R*(1-Math.cos(th)),th);
+    const thm=(s0+ds/2)/R, back=thm>PI/2;
+    e.p.style.display=back?'none':'';e.b.style.display=back?'block':'none';
+    if(!back)e.p.style.transform=inner(s0);else e.b.style.transform=inner(s0);
+    // ánh sáng: mặt trước tối dần khi cong đi, mặt sau sáng dần khi úp xuống; tô chuyển màu liền mạch giữa các dải
+    const sh=t=>t<=PI/2?.5*(1-Math.cos(t)):.42*(1+Math.cos(t))*(1+Math.cos(t))*1.6, th1=(s0+ds)/R;
+    e.l.style.opacity=1;e.l.style.background=`linear-gradient(to right,rgba(0,0,0,${sh(th).toFixed(3)}),rgba(0,0,0,${sh(th1).toFixed(3)}))`;
+  }
+  // 3) đuôi đã lật sang (mặt sau tờ giấy): s ∈ [πR, ...]
+  const et=els[CK+1];
+  if(smax>half){et.o.style.display='';et.o.style.width=Math.max(1,smax-half+2)+'px';et.o.style.transform=outer(0,2*R,PI);et.b.style.display='block';et.b.style.transform=inner(half);et.l.style.opacity=0;
+    const tl=f-(smax-half);CS.sh2.style.display='';CS.sh2.style.transform=`translate(${Fx}px,${Fy}px) rotate(${deg}deg) translate3d(${-(smax-half)-30}px,${-D}px,0)`}
+  else{et.o.style.display='none';CS.sh2.style.display='none'}
+  // 4) bóng đổ lên trang dưới, ngay sát mép giấy đang cuộn
+  const prog=Math.min(1,dist/(W*.25)), edge=smax>half/2?R:R*Math.sin(Math.max(0,smax)/R||0);
+  CS.sh.style.transform=`translate(${Fx}px,${Fy}px) rotate(${deg}deg) translate3d(${edge-2}px,${-D}px,0)`;CS.sh.style.opacity=.9*prog*(f+edge<W*ux+H*Math.abs(uy)?1:0);
 }
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}}
-function animateTo(dir,from,to,done){
-  stopAnim();const dist=Math.abs(to-from),dur=Math.max(140,Math.min(420,90+330*dist/G.W)),t0=performance.now();
-  anim={dir};const tick=now=>{const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);drawFold(from+(to-from)*e);
+function animateTo(dir,from,to,done){ // from/to: điểm ngón tay ảo {x,y}
+  stopAnim();const dist=Math.hypot(to.x-from.x,to.y-from.y),dur=Math.max(180,Math.min(520,120+300*dist/(2*G.W))),t0=performance.now();
+  anim={dir};const tick=now=>{const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);
+    curlTo({x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e});
     if(t<1)anim.raf=requestAnimationFrame(tick);else{anim=null;done()}};anim.raf=requestAnimationFrame(tick);
 }
+function clearCurl(){CS=null;curlBox.innerHTML='';curlBox.style.display='none';pgT.style.display=''}
 function finish(dir,ok){ // ok: lật xong; không thì trả về trang cũ
-  if(ok)idx+=dir;showIdle();if(ok)settle();
+  clearCurl();if(ok)idx+=dir;showIdle();if(ok)settle();
 }
 function turn(dir){ // lật bằng lệnh (đọc thành tiếng, nút)
-  if(anim||drag)return;if(!prep(dir)){if(dir>0&&idx>=pages.length-1)toast('Đã hết Kinh Thánh');return}
-  const W=G.W;animateTo(dir,dir>0?W:0,dir>0?0:W,()=>finish(dir,true));
+  if(anim||drag)return;if(!prep(dir,G.H*.85)){if(dir>0&&idx>=pages.length-1)toast('Đã hết Kinh Thánh');return}
+  const C=CS.C,B=BACK_P(),from=dir>0?C:B,to=dir>0?B:C;
+  // đi theo đường hơi cong lên để mép giấy chéo tự nhiên
+  stopAnim();const t0=performance.now(),dur=460;anim={dir};
+  const tick=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    const x=from.x+(to.x-from.x)*e,y=from.y+(to.y-from.y)*e-G.H*.18*Math.sin(Math.PI*e);curlTo({x,y});
+    if(t<1)anim.raf=requestAnimationFrame(tick);else{anim=null;finish(dir,true)}};anim.raf=requestAnimationFrame(tick);
 }
 const go=(b,c,v)=>{closeAll();build(b,c,{v:v||1});if(v>1)$$(`#pgT .v[data-k="${b}.${c}.${v}"]`).forEach(e=>e.classList.add('flash'))};
 const step=d=>{const i=chIdx(pos.b,pos.c)+d;if(i<0||i>=chList.length)return;const [b,c]=chList[i];build(b,c,{v:1})};
@@ -483,25 +570,24 @@ stage.addEventListener('pointermove',e=>{
   if(!down||e.pointerId!==down.id)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
   down.hist.push([e.clientX,performance.now()]);if(down.hist.length>6)down.hist.shift();
   if(Math.hypot(dx,dy)>10)clearTimeout(lpTimer);
-  if(!drag&&!longDone&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){
+  if(!drag&&!longDone&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*.55){ // cho phép vuốt chéo (tới khoảng 60°)
     if(anim){ // đang chạy hiệu ứng: cho xong ngay rồi bắt đầu lần lật mới
       const a=anim;stopAnim();finish(a.dir,true)}
-    const dir=dx<0?1:-1;
-    if(!prep(dir)){if(dir>0&&idx>=pages.length-1)toast('Đã hết Kinh Thánh');down=null;return}
-    drag={dir,x0:e.clientX};try{stage.setPointerCapture(e.pointerId)}catch(_){}
+    const dir=dx<0?1:-1, r=stage.getBoundingClientRect();
+    if(!prep(dir,down.y-r.top)){if(dir>0&&idx>=pages.length-1)toast('Đã hết Kinh Thánh');down=null;return}
+    drag={dir,x0:down.x,y0:down.y};try{stage.setPointerCapture(e.pointerId)}catch(_){}
     $('#bar').classList.remove('on');
   }
-  if(drag){const W=G.W,d=e.clientX-drag.x0;drawFold(drag.dir>0?W+Math.min(0,d):Math.max(0,d))}
+  if(drag)curlTo(dragP(e));
 });
 const endDrag=(e,cancel)=>{
   clearTimeout(lpTimer);const d=down;down=null;
-  if(drag){const dr=drag;drag=null;const W=G.W,dx=e.clientX-dr.x0;
+  if(drag){const P=dragP(e),dr=drag;drag=null;const W=G.W,dx=e.clientX-dr.x0;
     const h=d.hist,v=h.length>1?(h[h.length-1][0]-h[0][0])/Math.max(1,h[h.length-1][1]-h[0][1]):0; // px/ms
-    const f=dr.dir>0?W+Math.min(0,dx):Math.max(0,dx);
-    const moved=dr.dir>0?W-f:f;
+    const moved=dr.dir>0?-dx:dx;
     const ok=!cancel&&(dr.dir>0?(moved>W*.22&&v<.25)||v<-.35:(moved>W*.22&&v>-.25)||v>.35);
-    const to=dr.dir>0?(ok?0:W):(ok?W:0);
-    animateTo(dr.dir,f,to,()=>finish(dr.dir,ok));return true}
+    const to=dr.dir>0?(ok?BACK_P():CS.C):(ok?CS.C:BACK_P());
+    animateTo(dr.dir,P,to,()=>finish(dr.dir,ok));return true}
   return false;
 };
 stage.addEventListener('pointercancel',e=>{if(down)endDrag(e,true)});
@@ -520,6 +606,11 @@ stage.addEventListener('pointerup',e=>{
   if(sel.size){clearSel();return}
   if($('.sheet.on'))closeSheets();
 });
+// Ngón tay → điểm "góc giấy ảo" P (toạ độ trong vùng đọc). Sang trang: góc giấy đi theo ngón tay.
+// Về trang trước: tờ trước đang úp bên trái, kéo sang phải thì góc giấy mở dần về chỗ cũ.
+function dragP(e){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0,{C,W}=CS;
+  if(drag.dir>0)return{x:Math.min(C.x,C.x+dx*1.15),y:C.y+dy};
+  return{x:Math.min(C.x,-1.3*W+dx*4),y:C.y+dy}}
 function verseAt(x,y){ // chạm vào khe giữa hai dòng: dò lên/xuống vài px để lấy câu gần nhất
   for(const d of [0,-6,6,-12,12,-18,18]){const el=document.elementFromPoint(x,y+d);const v=el&&el.closest('#pgT .v');if(v)return v.dataset.k}
   return null}
@@ -569,6 +660,12 @@ $('#segPer').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;set.p
 $('#bPrevCh').onclick=()=>step(-1);$('#bNextCh').onclick=()=>step(1);
 
 /* Mục lục */
+
+/* Viên kính trượt: đặt viên kính dưới nút vừa chạm (thanh trên) hoặc tab đang chọn (Mục lục) */
+function moveLens(cont,btn,instant){const l=cont&&cont.querySelector('.lens');if(!l||!btn||!btn.offsetWidth)return;
+  if(instant||l.style.opacity!=='1'){l.classList.add('now');requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.remove('now')))}
+  l.style.width=btn.offsetWidth+'px';l.style.transform=`translateX(${btn.offsetLeft}px)`;l.style.opacity='1'}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#bar .top .ib');if(b)moveLens($('#bar .top'),b)},true);
 let tocTab='books', openBook=null, openCh=null; // Mục lục: Sách → Chương → Đoạn (đoạn = câu Kinh Thánh, theo cách gọi David chốt)
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước'};
 // Lưới câu của một đoạn: '' là câu đã gộp vào câu trước (bỏ qua), null là câu không có trong bản này (hiện mờ)
@@ -579,6 +676,7 @@ function verseGrid(b,c){const vs=B[b][2][c];let h='';
   return `<div class="vhead"><button class="vback" data-chback aria-label="Chọn chương khác"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Chương</button><b>Chương ${c+1}</b><span>Chọn đoạn</span></div><div class="grid">${h}</div>`}
 function renderToc(){
   $$('#pToc .tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tocTab));
+  requestAnimationFrame(()=>moveLens($('#pToc .tocTabs'),$('#pToc .tab.on')));
   if(tocTab==='books'){
     $('#tocBody').innerHTML=B.map((bk,i)=>(i===0?'<div class="sec">CỰU ƯỚC</div>':i===39?'<div class="sec">TÂN ƯỚC</div>':'')+
       `<button class="bkRow${i===openBook?' cur':''}" data-b="${i}">${esc(bk[0])}</button>`+

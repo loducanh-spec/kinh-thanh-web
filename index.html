@@ -218,6 +218,12 @@ html.full #app{padding-top:0;padding-bottom:0}
 .tocTabs .lens{top:5px;bottom:5px;border-radius:25px}
 .tocTabs .tab,.tocTabs .tab.on{background:none;color:var(--mute);border-radius:25px;font-weight:500}
 .tocTabs .tab.on{color:var(--uiInk);font-weight:600}
+
+/* Bảng chọn câu: tự lên đỉnh màn hình khi che câu đang chọn; nhấn giữ chỗ trống/thanh nhỏ để kéo lên xuống */
+#shSel .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 6px;opacity:.9}
+#shSel.atTop{top:calc(10px + var(--sbh,0px));bottom:auto}
+#shSel.atTop:not(.on){transform:translateY(calc(-100% - 60px))}
+#shSel.dragging{transition:none!important}
 </style>
 </head>
 <body>
@@ -306,6 +312,7 @@ html.full #app{padding-top:0;padding-bottom:0}
 
   <!-- Chọn câu -->
   <div class="sheet" id="shSel">
+    <div class="grab" aria-hidden="true"></div>
     <div class="selTop"><b id="selRef"></b><button class="ic" data-shclose aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="selRow" id="selColors">
       <button class="dot" data-c="hy" style="background:#e9c640" aria-label="Tô vàng"></button>
@@ -694,7 +701,37 @@ function toggleSel(k,force){if(sel.has(k)&&!force)sel.delete(k);else sel.add(k);
   const ks=[...sel].sort((a,b)=>+a.split('.')[2]-+b.split('.')[2]);const [b,c]=ks[0].split('.').map(Number);
   $('#selRef').textContent=ref(b,c,ks.map(k=>k.split('.')[2]).join(','));
   const nt0=sel.size===1&&hl[ks[0]]?hl[ks[0]].n||'':'';$('#selNote').value=nt0;$('#selNoteBtn').classList.toggle('has',!!nt0);if(!sel.has(k)||sel.size===1)$('#noteBox').hidden=true;
-  openSheet('#shSel');}
+  const was=$('#shSel').classList.contains('on');openSheet('#shSel');if(!was)selManual=false;if(!selManual)requestAnimationFrame(()=>placeSel(false));}
+
+/* Đặt bảng chọn câu sao cho không che câu đang chọn: câu nằm dưới mép trên của bảng thì đưa bảng lên đỉnh */
+let selManual=false;
+function selMove(toTop){const sh=$('#shSel');if(sh.classList.contains('atTop')===toTop)return;
+  const r0=sh.getBoundingClientRect();sh.classList.add('dragging');sh.classList.toggle('atTop',toTop);
+  const r1=sh.getBoundingClientRect();sh.style.transform=`translateY(${r0.top-r1.top}px)`;sh.offsetHeight;
+  sh.classList.remove('dragging');sh.style.transition='transform .28s cubic-bezier(.3,1.2,.5,1)';sh.style.transform='';
+  setTimeout(()=>{sh.style.transition=''},320)}
+function placeSel(){const sh=$('#shSel');if(!sel.size)return;
+  const st=$('#stage').getBoundingClientRect(),h=sh.offsetHeight;let lo=-1,hi=1e9;
+  sel.forEach(k=>$$(`#pgT .v[data-k="${k}"]`).forEach(el=>{for(const r of el.getClientRects()){lo=Math.max(lo,r.bottom);hi=Math.min(hi,r.top)}}));
+  if(lo<0)return;
+  const bottomTop=st.bottom-10-h, topBottom=st.top+10+h;
+  // ở dưới mà che câu, và ở trên thì không che (hoặc che ít hơn) → lên trên; ngược lại về dưới
+  const coverB=lo>bottomTop-8, coverT=hi<topBottom+8;
+  selMove(coverB&&(!coverT||hi>st.top+st.height*.5))}
+// kéo bảng bằng tay: nhấn giữ chỗ trống (không phải nút, ô chữ) rồi kéo lên/xuống, thả ra thì bám đỉnh hoặc đáy
+(()=>{const sh=$('#shSel');let d=null;
+  sh.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,textarea,a'))return;
+    d={y:e.clientY,r:sh.getBoundingClientRect(),id:e.pointerId,moved:false};});
+  sh.addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y;
+    if(!d.moved&&Math.abs(dy)<6)return;if(!d.moved){d.moved=true;sh.classList.add('dragging');try{sh.setPointerCapture(d.id)}catch(_){}}
+    const st=$('#stage').getBoundingClientRect(),top=Math.max(st.top,Math.min(st.bottom-d.r.height,d.r.top+dy));
+    sh.style.transform=`translateY(${top-d.r.top}px)`;e.preventDefault()});
+  const end=e=>{if(!d)return;const was=d;d=null;if(!was.moved)return;sh.classList.remove('dragging');
+    const st=$('#stage').getBoundingClientRect(),mid=sh.getBoundingClientRect().top+sh.offsetHeight/2,toTop=mid<st.top+st.height/2;
+    selManual=true;const r0=sh.getBoundingClientRect();sh.classList.add('dragging');sh.style.transform='';sh.classList.toggle('atTop',toTop);
+    const r1=sh.getBoundingClientRect();sh.style.transform=`translateY(${r0.top-r1.top}px)`;sh.offsetHeight;sh.classList.remove('dragging');
+    sh.style.transition='transform .3s cubic-bezier(.3,1.2,.5,1)';sh.style.transform='';setTimeout(()=>{sh.style.transition=''},340)};
+  sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',end);})();
 function clearSel(){const ks=[...sel];sel.clear();ks.forEach(paint);closeSheets();$('#noteBox').hidden=true}
 $('#selColors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;
   for(const k of sel)setHl(k,{c:b.dataset.c});saveHl();clearSel();toast(b.dataset.c?'Đã tô màu':'Đã bỏ tô màu')});

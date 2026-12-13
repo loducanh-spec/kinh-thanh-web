@@ -224,6 +224,7 @@ html.full #app{padding-top:0;padding-bottom:0}
 #shSel.atTop{top:calc(10px + var(--sbh,0px));bottom:auto}
 #shSel.atTop:not(.on){transform:translateY(calc(-100% - 60px))}
 #shSel.dragging{transition:none!important}
+#shSel{touch-action:none;overscroll-behavior:contain}#shSel textarea,#shSel #noteBox{touch-action:auto} /* không để trình duyệt giành cú vuốt dọc (cuộn) khi kéo bảng */
 </style>
 </head>
 <body>
@@ -696,7 +697,7 @@ function verseAt(x,y){ // chạm vào khe giữa hai dòng: dò lên/xuống và
 function paint(k){const h=hl[k];$$(`.v[data-k="${k}"]`).forEach(el=>{el.classList.remove('hy','hg','hb','hp','hv');if(h&&h.c)el.classList.add(h.c);
   const nt=el.querySelector('.nt');if(h&&h.n&&!nt&&el.dataset.e)el.insertAdjacentHTML('beforeend','<span class="nt">✎</span>');if(!(h&&h.n)&&nt)nt.remove();
   el.classList.toggle('sel',sel.has(k))})}
-function toggleSel(k,force){if(sel.has(k)&&!force)sel.delete(k);else sel.add(k);paint(k);
+function toggleSel(k,force){if(sel.has(k)&&!force)sel.delete(k);else{sel.add(k);lastSelK=k}paint(k);
   if(!sel.size){closeSheets();return}
   const ks=[...sel].sort((a,b)=>+a.split('.')[2]-+b.split('.')[2]);const [b,c]=ks[0].split('.').map(Number);
   $('#selRef').textContent=ref(b,c,ks.map(k=>k.split('.')[2]).join(','));
@@ -704,20 +705,21 @@ function toggleSel(k,force){if(sel.has(k)&&!force)sel.delete(k);else sel.add(k);
   const was=$('#shSel').classList.contains('on');openSheet('#shSel');if(!was)selManual=false;if(!selManual)requestAnimationFrame(()=>placeSel(false));}
 
 /* Đặt bảng chọn câu sao cho không che câu đang chọn: câu nằm dưới mép trên của bảng thì đưa bảng lên đỉnh */
-let selManual=false;
+let selManual=false, lastSelK=null;
 function selMove(toTop){const sh=$('#shSel');if(sh.classList.contains('atTop')===toTop)return;
   const r0=sh.getBoundingClientRect();sh.classList.add('dragging');sh.classList.toggle('atTop',toTop);
   const r1=sh.getBoundingClientRect();sh.style.transform=`translateY(${r0.top-r1.top}px)`;sh.offsetHeight;
   sh.classList.remove('dragging');sh.style.transition='transform .28s cubic-bezier(.3,1.2,.5,1)';sh.style.transform='';
   setTimeout(()=>{sh.style.transition=''},320)}
 function placeSel(){const sh=$('#shSel');if(!sel.size)return;
-  const st=$('#stage').getBoundingClientRect(),h=sh.offsetHeight;let lo=-1,hi=1e9;
-  sel.forEach(k=>$$(`#pgT .v[data-k="${k}"]`).forEach(el=>{for(const r of el.getClientRects()){lo=Math.max(lo,r.bottom);hi=Math.min(hi,r.top)}}));
+  const st=$('#stage').getBoundingClientRect(),h=sh.offsetHeight;
+  // ưu tiên câu vừa chạm; nếu câu đó vừa bị bỏ chọn thì xét tất cả câu đang chọn
+  const ks=lastSelK&&sel.has(lastSelK)?[lastSelK]:[...sel];let lo=-1,hi=1e9;
+  ks.forEach(k=>$$(`#pgT .v[data-k="${k}"]`).forEach(el=>{for(const r of el.getClientRects()){lo=Math.max(lo,r.bottom);hi=Math.min(hi,r.top)}}));
   if(lo<0)return;
-  const bottomTop=st.bottom-10-h, topBottom=st.top+10+h;
-  // ở dưới mà che câu, và ở trên thì không che (hoặc che ít hơn) → lên trên; ngược lại về dưới
-  const coverB=lo>bottomTop-8, coverT=hi<topBottom+8;
-  selMove(coverB&&(!coverT||hi>st.top+st.height*.5))}
+  const bTop=st.bottom-10-h, tBot=st.top+10+h;
+  const ovB=Math.max(0,lo-(bTop-8)), ovT=Math.max(0,(tBot+8)-hi);   // phần câu bị che nếu bảng ở dưới / ở trên
+  if(!ovB)selMove(false);else if(!ovT||ovT<ovB)selMove(true);else selMove(false)}
 // kéo bảng bằng tay: nhấn giữ chỗ trống (không phải nút, ô chữ) rồi kéo lên/xuống, thả ra thì bám đỉnh hoặc đáy
 (()=>{const sh=$('#shSel');let d=null;
   sh.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,textarea,a'))return;
